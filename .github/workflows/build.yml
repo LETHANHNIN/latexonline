@@ -1,0 +1,51 @@
+name: Build Windows Installer (LatexRenderer)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch: # Cho phép bấm nút chạy thủ công trên GitHub
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Lấy mã nguồn (Checkout)
+        uses: actions/checkout@v4
+
+      - name: Cài đặt Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Cài đặt Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Tải và nhúng Tectonic (lõi biên dịch LaTeX)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "src-tauri/binaries" | Out-Null
+          $release = Invoke-RestMethod -Uri "https://api.github.com/repos/tectonic-typesetting/tectonic/releases/latest"
+          $asset = $release.assets | Where-Object { $_.name -like "*x86_64-pc-windows-msvc.zip" } | Select-Object -First 1
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile "tectonic.zip"
+          Expand-Archive -Path "tectonic.zip" -DestinationPath "tectonic_tmp" -Force
+          Move-Item -Path "tectonic_tmp/tectonic.exe" -Destination "src-tauri/binaries/tectonic-x86_64-pc-windows-msvc.exe" -Force
+          Remove-Item "tectonic.zip", "tectonic_tmp" -Recurse -Force
+
+      - name: Cài đặt thư viện Frontend (npm)
+        run: npm install
+
+      - name: Đóng gói ứng dụng Tauri (.exe / .msi)
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          args: --target x86_64-pc-windows-msvc
+
+      - name: Tải file cài đặt lên mục Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: LatexRenderer-Windows-Installer
+          path: |
+            src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
+            src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/*.msi
