@@ -5,7 +5,6 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Instant;
-use tauri::Manager;
 
 #[derive(Serialize)]
 struct FileNode {
@@ -66,23 +65,17 @@ fn save_text_file(file_path: String, content: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn compile_latex(app: tauri::AppHandle, tex_path: String) -> Result<CompileResult, String> {
+fn compile_latex(tex_path: String) -> Result<CompileResult, String> {
     let start = Instant::now();
     let tex_file = PathBuf::from(&tex_path);
     let parent_dir = tex_file
         .parent()
         .ok_or("Không xác định được thư mục chứa file .tex")?;
 
-    let mut tectonic_bin = app
-        .path()
-        .resource_dir()
-        .unwrap_or_default()
-        .join("binaries")
-        .join("tectonic-x86_64-pc-windows-msvc.exe");
-
-    if !tectonic_bin.exists() {
-        tectonic_bin = PathBuf::from("binaries/tectonic-x86_64-pc-windows-msvc.exe");
-    }
+    // Tauri đặt sidecar cạnh file .exe của ứng dụng, dưới tên tectonic.exe
+    let tectonic_bin = std::env::current_exe()
+        .map_err(|e| e.to_string())?
+        .with_file_name("tectonic.exe");
 
     let output = Command::new(&tectonic_bin)
         .args(["-X", "compile", &tex_path, "--outdir", &parent_dir.to_string_lossy()])
