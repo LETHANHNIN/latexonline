@@ -1,0 +1,30 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "LatexRenderer",
+  "version": "0.1.0",
+  "identifier": "com.latexrenderer.app",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "LatexRenderer - Trình biên dịch LaTeX siêu tốc",
+        "width": 1366,
+        "height": 800,
+        "minWidth": 1000,
+        "minHeight": 600
+      }
+    ]
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["msi", "nsis"],
+    "externalBin": [
+      "binaries/tectonic"
+    ]
+  }
+}
